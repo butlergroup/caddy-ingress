@@ -1,3 +1,16 @@
+## Caddy K8s Ingress Controller & Helm Chart Version 1.5.455 (11-30-2026)
+
+#### New Features
+
+#### Improvements
+
+- Updated github.com/dunglas/go-urlpattern from v1.0.1 to v1.1.0 through automated dependency management
+- chore: Update go.mod dependencies
+
+#### Fixes
+
+---
+
 ## Caddy K8s Ingress Controller & Helm Chart Version 1.5.454 (11-29-2026)
 
 #### New Features
