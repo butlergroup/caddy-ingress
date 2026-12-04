@@ -1,3 +1,15 @@
+## Caddy K8s Ingress Controller & Helm Chart Version 1.5.461 (12-04-2026)
+
+#### New Features
+
+#### Improvements
+
+- Updated alpine:latest to 6944791 through automated dependency management
+
+#### Fixes
+
+---
+
 ## Caddy K8s Ingress Controller & Helm Chart Version 1.5.460 (12-04-2026)
 
 #### New Features
