@@ -1,3 +1,37 @@
+## Caddy K8s Ingress Controller & Helm Chart Version 1.5.460 (12-04-2026)
+
+#### New Features
+
+#### Improvements
+
+- Added github.com/cenkalti/backoff/v7 at v7.0.3 through automated dependency management
+- Added go.opentelemetry.io/proto/slim/otlp at v1.11.1 through automated dependency management
+- Updated github.com/coreos/go-oidc/v3 from v3.21.0 to v3.22.0 through automated dependency management
+- Updated go.opentelemetry.io/otel from v1.47.0 to v1.48.0 through automated dependency management
+- Updated go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc from v0.23.0 to v0.24.0 through automated dependency management
+- Updated go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp from v0.23.0 to v0.24.0 through automated dependency management
+- Updated go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc from v1.47.0 to v1.48.0 through automated dependency management
+- Updated go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp from v1.47.0 to v1.48.0 through automated dependency management
+- Updated go.opentelemetry.io/otel/exporters/otlp/otlptrace from v1.47.0 to v1.48.0 through automated dependency management
+- Updated go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc from v1.47.0 to v1.48.0 through automated dependency management
+- Updated go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp from v1.47.0 to v1.48.0 through automated dependency management
+- Updated go.opentelemetry.io/otel/exporters/prometheus from v0.69.0 to v0.70.0 through automated dependency management
+- Updated go.opentelemetry.io/otel/exporters/stdout/stdoutlog from v0.23.0 to v1.48.0 through automated dependency management
+- Updated go.opentelemetry.io/otel/exporters/stdout/stdoutmetric from v1.47.0 to v1.48.0 through automated dependency management
+- Updated go.opentelemetry.io/otel/exporters/stdout/stdouttrace from v1.47.0 to v1.48.0 through automated dependency management
+- Updated go.opentelemetry.io/otel/log from v1.47.0 to v1.48.0 through automated dependency management
+- Updated go.opentelemetry.io/otel/metric from v1.47.0 to v1.48.0 through automated dependency management
+- Updated go.opentelemetry.io/otel/sdk from v1.47.0 to v1.48.0 through automated dependency management
+- Updated go.opentelemetry.io/otel/sdk/log from v1.47.0 to v1.48.0 through automated dependency management
+- Updated go.opentelemetry.io/otel/sdk/metric from v1.47.0 to v1.48.0 through automated dependency management
+- Updated go.opentelemetry.io/otel/trace from v1.47.0 to v1.48.0 through automated dependency management
+- Updated k8s.io/utils from v0.0.0-20261023123148-ca04ba58ecab to v0.0.0-20261203222508-229abab9d2c4 through automated dependency management
+- chore: Update go.mod dependencies
+
+#### Fixes
+
+---
+
 ## Caddy K8s Ingress Controller & Helm Chart Version 1.5.459 (12-03-2026)
 
 #### New Features
