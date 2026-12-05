@@ -3,7 +3,7 @@ module github.com/butlergroup/caddy-ingress
 go 1.27.4
 
 require (
-	github.com/butlergroup/caddy-dns-cloudflare v0.2.101
+	github.com/butlergroup/caddy-dns-cloudflare v0.2.102
 	github.com/caddyserver/caddy/v2 v2.11.9
 	github.com/caddyserver/certmagic v0.25.6
 	github.com/google/uuid v1.6.0
@@ -166,9 +166,9 @@ require (
 	go.uber.org/zap/exp v0.3.0 // indirect
 	go.yaml.in/yaml/v2 v2.4.5 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
-	golang.org/x/crypto v0.59.0 // indirect
-	golang.org/x/crypto/x509roots/fallback v0.0.0-20261202032733-168022f7de66 // indirect
-	golang.org/x/exp v0.0.0-20261201173642-769317750722 // indirect
+	golang.org/x/crypto v0.60.0 // indirect
+	golang.org/x/crypto/x509roots/fallback v0.0.0-20261204221139-988db5b9fb6e // indirect
+	golang.org/x/exp v0.0.0-20261204235906-32bfc6760be1 // indirect
 	golang.org/x/net v0.63.0 // indirect
 	golang.org/x/oauth2 v0.38.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
