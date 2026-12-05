@@ -1,3 +1,19 @@
+## Caddy K8s Ingress Controller & Helm Chart Version 1.5.464 (12-05-2026)
+
+#### New Features
+
+#### Improvements
+
+- Updated github.com/butlergroup/caddy-dns-cloudflare from v0.2.101 to v0.2.102 through automated dependency management
+- Updated golang.org/x/crypto from v0.59.0 to v0.60.0 through automated dependency management
+- Updated golang.org/x/crypto/x509roots/fallback from v0.0.0-20261202032733-168022f7de66 to v0.0.0-20261204221139-988db5b9fb6e through automated dependency management
+- Updated golang.org/x/exp from v0.0.0-20261201173642-769317750722 to v0.0.0-20261204235906-32bfc6760be1 through automated dependency management
+- chore: Update go.mod dependencies
+
+#### Fixes
+
+---
+
 ## Caddy K8s Ingress Controller & Helm Chart Version 1.5.463 (12-05-2026)
 
 #### New Features
