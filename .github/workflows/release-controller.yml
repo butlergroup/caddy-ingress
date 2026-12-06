@@ -120,10 +120,8 @@ jobs:
       - name: Login to Amazon ECR
         run: |
           set -euo pipefail
-
           for attempt in 1 2 3 4 5; do
             echo "ECR login attempt $attempt"
-
             if aws ecr get-login-password \
               --region "us-east-1" | \
               docker login \
@@ -133,11 +131,9 @@ jobs:
               echo "ECR login succeeded"
               exit 0
             fi
-
             echo "ECR login failed; retrying..."
             sleep $((attempt * 5))
           done
-
           echo "ECR login failed after retries"
           exit 1
       # https://github.com/sigstore/cosign-installer
@@ -246,10 +242,8 @@ jobs:
       - name: Build CNAB Bundle and Publish to ACR
         run: |
           set -euo pipefail
-
           for attempt in 1 2 3 4; do
             echo "CNAB publish attempt $attempt"
-
             if docker run --rm \
               -v /var/run/docker.sock:/var/run/docker.sock \
               -v "${{ github.workspace }}:/data" \
@@ -260,11 +254,9 @@ jobs:
               echo "CNAB publish succeeded"
               exit 0
             fi
-
             echo "CNAB publish failed; retrying..."
             sleep $((attempt * 1))
           done
-
           echo "CNAB publish failed after retries"
           exit 1
       - name: Extract GCP Marketplace major.minor version without patch
@@ -272,13 +264,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-
           FULL_VERSION="${{ github.ref_name }}"
-
           MARKETPLACE_VERSION="$(cut -d. -f1,2 <<< "$FULL_VERSION").0"
-
           echo "marketplace_version=$MARKETPLACE_VERSION" >> "$GITHUB_OUTPUT"
-
           echo "Marketplace version: $MARKETPLACE_VERSION"
       - name: Build and push GCP Marketplace deployer image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
@@ -312,31 +300,37 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-
           KEEP=81
           REPO="${{ github.event.repository.name }}"
-
-          echo "Starting unified cleanup (keeping last $KEEP digests + latest)"
-
+          echo "Starting unified cleanup (keeping last $KEEP digests including latest)"
           # Helper: build KEEP DIGEST SET
           declare -A KEEP_DIGESTS=()
 
+          # 1. ACR - retain the newest 10 tags including latest
+          echo "Processing ACR..."
+          ACR_REG="${{ env.ACR_REGISTRY_NAME }}"
+          KEEP_ACR=10
+          az acr run \
+            --registry "$ACR_REG" \
+            --cmd "acr purge \
+              --filter '${REPO}:.*' \
+              --ago 0d \
+              --keep ${KEEP_ACR} \
+              --untagged" \
+            /dev/null
+          echo "ACR cleanup completed."
 
           # 2. GAR
           echo "Processing GAR..."
-
           GAR_LOCATION="us-docker.pkg.dev"
           GAR_PROJECT="containerbutler"
           GAR_REPO="caddy-ingress"
-
           GAR_IMAGES=(
             "$REPO"
             "deployer"
             "tester"
           )
-
           declare -A GAR_IMAGE_DIGESTS_BY_IMAGE=()
-
           for GAR_IMAGE in "${GAR_IMAGES[@]}"; do
             FULL_GAR_REPO="${GAR_LOCATION}/${GAR_PROJECT}/${GAR_REPO}/${GAR_IMAGE}"
             echo "Processing GAR image: $FULL_GAR_REPO"
@@ -359,7 +353,6 @@ jobs:
               KEEP_DIGESTS["$LATEST_DIGEST"]=1
             fi
           done
-
 
           # DELETE PASS (all registries)
           echo "Starting deletion pass..."

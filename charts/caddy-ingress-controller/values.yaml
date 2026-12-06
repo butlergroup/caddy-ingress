@@ -81,6 +81,10 @@ loadBalancer:
   loadBalancerIP:
   # Set to 'Local' to maintain the client's IP on inbound connections
   externalTrafficPolicy:
+  # Optional load balancer implementation class.
+  loadBalancerClass: ""
+  # Whether to allocate NodePorts for the LoadBalancer Service.
+  allocateLoadBalancerNodePorts: true
   annotations: {}
     # service.beta.kubernetes.io/aws-load-balancer-type:
     # service.beta.kubernetes.io/aws-load-balancer-nlb-target-type:

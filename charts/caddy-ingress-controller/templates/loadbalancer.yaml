@@ -15,6 +15,12 @@ metadata:
     {{- end }}
 spec:
   type: "LoadBalancer"
+  {{- with .Values.loadBalancer.loadBalancerClass }}
+  loadBalancerClass: {{ . | quote }}
+  {{- end }}
+  {{- if hasKey .Values.loadBalancer "allocateLoadBalancerNodePorts" }}
+  allocateLoadBalancerNodePorts: {{ .Values.loadBalancer.allocateLoadBalancerNodePorts }}
+  {{- end }}
   {{- if (semverCompare "<= 1.24.0" .Capabilities.KubeVersion.Version) }}
   loadBalancerIP: {{ .Values.loadBalancer.loadBalancerIP }} #Deprecated in Kubernetes v1.24
   {{- end }}
