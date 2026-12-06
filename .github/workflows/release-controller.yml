@@ -341,12 +341,9 @@ jobs:
           # Identify tags beyond the retention limit
           if (( ${#ACR_TAGS[@]} > KEEP_ACR )); then
             OLD_TAGS=("${ACR_TAGS[@]:KEEP_ACR}")
-
             echo "Removing ${#OLD_TAGS[@]} outdated tags..."
-
             for TAG in "${OLD_TAGS[@]}"; do
               echo "Removing tag: $TAG"
-
               az acr repository untag \
                 --name "$ACR_REG" \
                 --image "$REPO:$TAG"
@@ -366,47 +363,13 @@ jobs:
               -o tsv
           )
 
-          echo "Found ${#UNTAGGED_DIGESTS[@]} untagged manifests."
-
-          DELETED=0
-          ALREADY_GONE=0
-          FAILED=0
-
           for DIGEST in "${UNTAGGED_DIGESTS[@]}"; do
             echo "Deleting untagged manifest: $DIGEST"
-
-            if DELETE_OUTPUT=$(az acr repository delete \
+            az acr repository delete \
               --name "$ACR_REG" \
               --image "$REPO@$DIGEST" \
-              --yes 2>&1); then
-
-              echo "Successfully deleted: $DIGEST"
-              ((DELETED+=1))
-
-            elif grep -Eiq 'manifest.*not found|MANIFEST_UNKNOWN|manifest.*unknown' <<< "$DELETE_OUTPUT"; then
-
-              echo "Manifest already removed; skipping: $DIGEST"
-              ((ALREADY_GONE+=1))
-
-            else
-
-              echo "::error::Failed to delete manifest $DIGEST"
-              echo "$DELETE_OUTPUT"
-              ((FAILED+=1))
-
-            fi
+              --yes
           done
-
-          echo ""
-          echo "ACR cleanup summary:"
-          echo "  Deleted:       $DELETED"
-          echo "  Already gone:  $ALREADY_GONE"
-          echo "  Failed:        $FAILED"
-
-          if (( FAILED > 0 )); then
-            echo "::error::$FAILED manifest deletion(s) failed."
-            exit 1
-          fi
 
           echo "ACR cleanup completed."
 
@@ -428,28 +391,22 @@ jobs:
 
           for GAR_IMAGE in "${GAR_IMAGES[@]}"; do
             FULL_GAR_REPO="${GAR_LOCATION}/${GAR_PROJECT}/${GAR_REPO}/${GAR_IMAGE}"
-
             echo "Processing GAR image: $FULL_GAR_REPO"
-
             mapfile -t DIGESTS < <(
               gcloud artifacts docker images list "$FULL_GAR_REPO" \
                 --sort-by=~UPDATE_TIME \
                 --format="value(DIGEST)" || true
             )
-
             GAR_IMAGE_DIGESTS_BY_IMAGE["$GAR_IMAGE"]="$(printf '%s\n' "${DIGESTS[@]}")"
-
             for ((i=0; i<KEEP && i<${#DIGESTS[@]}; i++)); do
               KEEP_DIGESTS["${DIGESTS[$i]}"]=1
             done
-
             LATEST_DIGEST=$(
               gcloud artifacts docker images list "$FULL_GAR_REPO" \
                 --filter="tags:latest" \
                 --format="value(DIGEST)" \
                 --limit=1 || true
             )
-
             if [[ -n "$LATEST_DIGEST" ]]; then
               KEEP_DIGESTS["$LATEST_DIGEST"]=1
             fi
@@ -459,24 +416,11 @@ jobs:
           # DELETE PASS (all registries)
           echo "Starting deletion pass..."
 
-          # ACR delete
-          for digest in "${ACR_DIGESTS[@]}"; do
-            if [[ -z "${KEEP_DIGESTS[$digest]+x}" ]]; then
-              echo "ACR delete: $digest"
-              az acr repository delete \
-                --name "$ACR_REG" \
-                --image "${REPO}@${digest}" \
-                --yes || true
-            fi
-          done
-
           # GAR delete
           for GAR_IMAGE in "${GAR_IMAGES[@]}"; do
             FULL_GAR_REPO="${GAR_LOCATION}/${GAR_PROJECT}/${GAR_REPO}/${GAR_IMAGE}"
-
             while IFS= read -r digest; do
               [[ -z "$digest" ]] && continue
-
               if [[ -z "${KEEP_DIGESTS[$digest]+x}" ]]; then
                 echo "GAR delete: ${FULL_GAR_REPO}@${digest}"
                 gcloud artifacts docker images delete \
