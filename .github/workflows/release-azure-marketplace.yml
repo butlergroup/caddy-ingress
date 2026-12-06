@@ -14,16 +14,13 @@ on:
       - Release Controller
     types:
       - completed
-
   schedule:
     - cron: "17 * * * *"
-
   workflow_dispatch:
 
 env:
   ACR_REGISTRY_NAME: containerbutler
   MARKETPLACE_API_VERSION: "2026-11-01"
-
   MARKETPLACE_PRODUCT_ID: ${{ vars.MARKETPLACE_PRODUCT_ID }}
   MARKETPLACE_PLAN_ID: ${{ vars.MARKETPLACE_PLAN_ID }}
   MARKETPLACE_CNAB_REPOSITORY: ${{ vars.MARKETPLACE_CNAB_REPOSITORY }}
@@ -31,7 +28,6 @@ env:
 jobs:
   release:
     runs-on: ubuntu-latest
-
     if: >-
       (
         github.event_name == 'workflow_run' &&
@@ -42,26 +38,22 @@ jobs:
         github.event_name != 'workflow_run' &&
         vars.MARKETPLACE_AUTO_GO_LIVE == 'true'
       )
-
     steps:
       - name: Harden the runner
         uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c
         with:
           egress-policy: audit
-
       - name: Checkout automation scripts
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: main
           fetch-depth: 0
           persist-credentials: false
-
       - name: Azure login
         if: github.event_name == 'workflow_run'
         uses: Azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906
         with:
           creds: ${{ secrets.AZURE_CREDENTIALS }}
-
       - name: Submit Azure Marketplace update
         if: github.event_name == 'workflow_run'
         env:
@@ -70,8 +62,7 @@ jobs:
           MARKETPLACE_CLIENT_ID: ${{ secrets.MARKETPLACE_CLIENT_ID }}
           MARKETPLACE_CLIENT_SECRET: ${{ secrets.MARKETPLACE_CLIENT_SECRET }}
         run: |
-          bash scripts/release-azure-marketplace.sh submit
-
+          bash release-azure-marketplace.sh submit
       - name: Save Marketplace submission information
         if: github.event_name == 'workflow_run'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
@@ -81,7 +72,6 @@ jobs:
           retention-days: 90
           if-no-files-found: error
           overwrite: true
-
       - name: Check certification and publish live
         if: github.event_name != 'workflow_run'
         env:
@@ -90,4 +80,4 @@ jobs:
           MARKETPLACE_CLIENT_ID: ${{ secrets.MARKETPLACE_CLIENT_ID }}
           MARKETPLACE_CLIENT_SECRET: ${{ secrets.MARKETPLACE_CLIENT_SECRET }}
         run: |
-          bash scripts/release-azure-marketplace.sh promote
+          bash release-azure-marketplace.sh promote
