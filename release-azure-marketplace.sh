@@ -63,7 +63,7 @@ submit() {
     fi
     log "CNAB digest: $CNAB_DIGEST"
     # Retrieve the existing offer configuration.
-    api_get "resource-tree/${MARKETPLACE_PRODUCT_ID}" \
+    api_get "resource-tree/${PRODUCT}" \
         > marketplace-resources.json
     # Avoid starting another publication while one is active.
     api_get "submission/${MARKETPLACE_PRODUCT_ID}" \
@@ -293,7 +293,7 @@ promote() {
     # Independently verify the CNAB version and digest in preview.
     curl --fail-with-body --silent --show-error \
         -H "Authorization: Bearer $TOKEN" \
-        "$API/resource-tree/${MARKETPLACE_PRODUCT_ID}?targetType=preview&\$version=$VERSION" \
+        "$API/resource-tree/${PRODUCT}?targetType=preview&\$version=$VERSION" \
         > marketplace-preview.json
     jq -e \
         --arg plan "$MARKETPLACE_PLAN_ID" \
