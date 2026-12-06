@@ -36,7 +36,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: main
+          ref: ${{ github.sha }}
           fetch-depth: 0
       - name: Free disk space
         run: |
@@ -222,6 +222,7 @@ jobs:
           # ca_certs=.github/cert-bundle/cert-bundle.crt
           force_referrers_tag: "true"
       - name: Remove runner IP from Key Vault
+        if: always() && steps.ip.outputs.ip != ''
         run: |
           az keyvault network-rule remove \
             --name computerbutler-keyvault \
