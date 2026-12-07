@@ -1,3 +1,17 @@
+## Caddy K8s Ingress Controller & Helm Chart Version 1.5.473 (12-07-2026)
+
+#### New Features
+
+#### Improvements
+
+- Updated go.etcd.io/bbolt from v1.5.0 to v1.5.1 through automated dependency management
+- Updated golang.org/x/exp from v0.0.0-20261204235906-32bfc6760be1 to v0.0.0-20261206190424-7640f1e0f9bf through automated dependency management
+- chore: Update go.mod dependencies
+
+#### Fixes
+
+---
+
 ## Caddy K8s Ingress Controller & Helm Chart Version 1.5.472 (12-06-2026)
 
 #### New Features
