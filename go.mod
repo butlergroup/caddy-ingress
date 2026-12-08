@@ -1,9 +1,9 @@
 module github.com/butlergroup/caddy-ingress
 
-go 1.27.4
+go 1.27.5
 
 require (
-	github.com/butlergroup/caddy-dns-cloudflare v0.2.104
+	github.com/butlergroup/caddy-dns-cloudflare v0.2.105
 	github.com/caddyserver/caddy/v2 v2.11.9
 	github.com/caddyserver/certmagic v0.25.6
 	github.com/google/uuid v1.6.0
