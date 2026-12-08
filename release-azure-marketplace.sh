@@ -6,6 +6,16 @@ VERSION="${MARKETPLACE_API_VERSION:-2026-11-01}"
 SCHEMA="https://schema.mp.microsoft.com/schema"
 PRODUCT="product/${MARKETPLACE_PRODUCT_ID}"
 
+# Explicit allowlist of Partner Center external plan IDs.
+PLAN_EXTERNAL_IDS=$(jq -ce '
+    if type == "array" and length > 0 and
+       all(.[]; type == "string" and length > 0) and
+       (length == (unique | length))
+    then sort
+    else error("MARKETPLACE_PLAN_IDS must be a nonempty JSON array of unique plan IDs")
+    end
+' <<< "${MARKETPLACE_PLAN_IDS:?Set MARKETPLACE_PLAN_IDS}")
+
 log() {
     echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*"
 }
@@ -77,68 +87,54 @@ submit() {
         log "ERROR: Another Marketplace submission is active"
         exit 1
     fi
-    # Identify the existing plan technical configuration.
+    # Resolve external plan IDs to durable IDs, then update each plan independently.
+    # A missing/ambiguous plan, ACR reference or conflicting digest aborts the whole request.
     jq -e \
-        --arg plan "$MARKETPLACE_PLAN_ID" '
-        [
-            .resources[]
-            | select(
-                (."$schema" |
-                    contains("/container-plan-technical-configuration/"))
-                and .plan == $plan
-            )
-        ]
-        | if length == 1 then
-            .[0]
-          else
-            error("Unable to identify a unique container plan")
-          end
-    ' marketplace-resources.json > marketplace-plan.json
-    # Reuse the existing ACR configuration.
-    CNAB_REFERENCE=$(jq -ce \
+        --argjson names "$PLAN_EXTERNAL_IDS" \
+        --arg product "$PRODUCT" \
         --arg registry "$ACR_REGISTRY_NAME" \
         --arg repo "$MARKETPLACE_CNAB_REPOSITORY" \
         --arg tag "$CHART_VERSION" \
         --arg digest "$CNAB_DIGEST" '
-        [
-            .cnabReferences[]
-            | select(
-                .registryName == $registry and
-                .repositoryName == $repo
-            )
-        ]
-        | first
-        | select(. != null)
-        | .tag = $tag
-        | .digest = $digest
-    ' marketplace-plan.json)
-    # Refuse to overwrite a previously referenced version.
-    if jq -e \
-        --argjson ref "$CNAB_REFERENCE" '
-        any(.cnabReferences[];
-            .repositoryName == $ref.repositoryName and
-            .registryName == $ref.registryName and
-            .tag == $ref.tag and
-            .digest != $ref.digest
-        )
-    ' marketplace-plan.json >/dev/null; then
-        log "ERROR: CNAB version already exists with a different digest"
-        exit 1
-    fi
-    # Preserve existing CNAB references and add the new one.
-    jq \
-        --argjson ref "$CNAB_REFERENCE" '
-        {
-            "$schema": ."$schema",
-            id,
-            product,
-            plan,
-            clusterExtensionType,
-            cnabReferences: (
-                .cnabReferences + [$ref] | unique
-            )
-        }
-    ' marketplace-plan.json > updated-plan.json
+        def exactly_one($message):
+            if length == 1 then .[0] else error($message) end;
+        .resources as $resources
+        | [ $names[] as $name
+            | ($resources | map(select(
+                (."$schema" | contains("/plan/")) and
+                .product == $product and
+                .identity.externalId == $name
+              )) | exactly_one("Missing or ambiguous plan: " + $name)) as $plan
+            | ($resources | map(select(
+                (."$schema" | contains("/container-plan-technical-configuration/")) and
+                .product == $product and .plan == $plan.id
+              )) | exactly_one("Missing or ambiguous technical configuration: " + $name))
+            | [ .cnabReferences[] | select(
+                    .registryName == $registry and .repositoryName == $repo
+                ) ] as $matches
+            | if any($matches[]; .tag == $tag and .digest != $digest) then
+                error("CNAB version already exists with a different digest: " + $name)
+              else . end
+            | ($matches | map({tenantId, subscriptionId, resourceGroupName,
+                               registryName, repositoryName}) | unique
+                | exactly_one("Missing or ambiguous ACR location: " + $name)
+                | . + {tag: $tag, digest: $digest}) as $ref
+            | {
+                "$schema": ."$schema",
+                id,
+                product,
+                plan,
+                clusterExtensionType,
+                cnabReferences: (.cnabReferences + [$ref] | unique)
+              }
+          ]
+        | if (map(.plan) | unique | length) == ($names | length)
+          then . else error("Plan IDs did not resolve uniquely") end
+    ' marketplace-resources.json > updated-plans.json || {
+        log "ERROR: Unable to prepare every requested plan"
+        return 1
+    }
+    log "Prepared plan updates: $(jq -c 'map(.plan)' updated-plans.json)"
     # Construct the applicable container submission modules.
     SOURCES=$(jq -c '
         ["property", "listing", "plans", "availability"] +
@@ -155,13 +151,12 @@ submit() {
         --arg version "$VERSION" \
         --arg product "$PRODUCT" \
         --argjson sources "$SOURCES" \
-        --slurpfile plan updated-plan.json '
+        --slurpfile plans updated-plans.json '
         {
             "$schema": (
                 $schema + "/configure/" + $version
             ),
-            resources: [
-                $plan[0],
+            resources: ($plans[0] + [
                 {
                     "$schema": (
                         $schema + "/submission/" + $version
@@ -172,7 +167,7 @@ submit() {
                     },
                     sources: $sources
                 }
-            ]
+            ])
         }
     ' > marketplace-request.json
     log "Submitting offer to Microsoft Marketplace"
@@ -190,14 +185,20 @@ submit() {
         --arg tag "$CHART_VERSION" \
         --arg digest "$CNAB_DIGEST" \
         --arg product "$PRODUCT" \
-        --arg plan "$MARKETPLACE_PLAN_ID" \
+        --argjson names "$PLAN_EXTERNAL_IDS" \
+        --arg registry "$ACR_REGISTRY_NAME" \
+        --arg repo "$MARKETPLACE_CNAB_REPOSITORY" \
+        --slurpfile plans updated-plans.json \
         --argjson sources "$SOURCES" '
         {
             jobId: $job,
             version: $tag,
             digest: $digest,
             product: $product,
-            plan: $plan,
+            plans: ($plans[0] | map(.plan)),
+            planExternalIds: $names,
+            registry: $registry,
+            repository: $repo,
             sources: $sources
         }
     ' > marketplace-submission.json
@@ -224,6 +225,23 @@ promote() {
     gh run download "$RUN_ID" \
         --repo "$GITHUB_REPOSITORY" \
         --name marketplace-submission
+    # Do not auto-promote legacy single-plan artifacts or a different offer/plan set.
+    if ! jq -e \
+        --arg product "$PRODUCT" \
+        --argjson names "$PLAN_EXTERNAL_IDS" '
+        .product == $product and .planExternalIds == $names and
+        (.plans | type == "array" and length == ($names | length) and
+            all(.[]; type == "string" and startswith("plan/")) and
+            (length == (unique | length))) and
+        (.registry | type == "string" and length > 0) and
+        (.repository | type == "string" and length > 0)
+    ' marketplace-submission.json >/dev/null; then
+        log "Submission is legacy or does not match the configured plans; refusing auto-promotion"
+        return 0
+    fi
+    PLAN_IDS=$(jq -ce '.plans' marketplace-submission.json)
+    SUBMITTED_REGISTRY=$(jq -er '.registry' marketplace-submission.json)
+    SUBMITTED_REPO=$(jq -er '.repository' marketplace-submission.json)
     JOB_ID=$(jq -er '.jobId' marketplace-submission.json)
     CHART_VERSION=$(jq -er '.version' marketplace-submission.json)
     CNAB_DIGEST=$(jq -er '.digest' marketplace-submission.json)
@@ -296,22 +314,32 @@ promote() {
         "$API/resource-tree/${PRODUCT}?targetType=preview&\$version=$VERSION" \
         > marketplace-preview.json
     jq -e \
-        --arg plan "$MARKETPLACE_PLAN_ID" \
+        --argjson plans "$PLAN_IDS" \
+        --arg product "$PRODUCT" \
         --arg tag "$CHART_VERSION" \
         --arg digest "$CNAB_DIGEST" \
-        --arg repo "$MARKETPLACE_CNAB_REPOSITORY" '
-        any(.resources[];
-            (."$schema" |
-                contains("/container-plan-technical-configuration/"))
-            and .plan == $plan
-            and any(.cnabReferences[];
-                .repositoryName == $repo and
-                .tag == $tag and
-                .digest == $digest
-            )
-        )
-    ' marketplace-preview.json >/dev/null
-    log "Verified expected CNAB version and digest"
+        --arg registry "$SUBMITTED_REGISTRY" \
+        --arg repo "$SUBMITTED_REPO" '
+        .resources as $resources
+        | all($plans[]; . as $plan
+            | [ $resources[] | select(
+                (."$schema" | contains("/container-plan-technical-configuration/")) and
+                .product == $product and .plan == $plan
+              ) ] as $configs
+            | if ($configs | length) != 1 then
+                error("Missing or ambiguous preview plan: " + $plan)
+              elif any($configs[0].cnabReferences[];
+                .registryName == $registry and .repositoryName == $repo and
+                .tag == $tag and .digest == $digest
+              ) then true
+              else error("Expected CNAB not found in preview plan: " + $plan)
+              end
+          )
+    ' marketplace-preview.json >/dev/null || {
+        log "ERROR: Preview verification failed; refusing live publication"
+        return 1
+    }
+    log "Verified expected CNAB version and digest for every submitted plan"
     SOURCES=$(jq -c '.sources' marketplace-submission.json)
     jq -n \
         --arg schema "$SCHEMA" \
