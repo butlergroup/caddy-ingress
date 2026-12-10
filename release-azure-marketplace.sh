@@ -72,9 +72,16 @@ submit() {
         exit 1
     fi
     log "CNAB digest: $CNAB_DIGEST"
-    # Retrieve the existing offer configuration.
-    api_get "resource-tree/${PRODUCT}" \
+    # Retrieve the draft offer configuration.
+    curl --fail-with-body --silent --show-error \
+        -H "Authorization: Bearer $TOKEN" \
+        "$API/resource-tree/${PRODUCT}?targetType=draft&\$version=$VERSION" \
         > marketplace-resources.json
+    # Retrieve the currently published offer configuration.
+    curl --fail-with-body --silent --show-error \
+        -H "Authorization: Bearer $TOKEN" \
+        "$API/resource-tree/${PRODUCT}?targetType=live&\$version=$VERSION" \
+        > marketplace-live-resources.json
     # Avoid starting another publication while one is active.
     api_get "submission/${MARKETPLACE_PRODUCT_ID}" \
         > marketplace-submissions.json
@@ -87,49 +94,115 @@ submit() {
         log "ERROR: Another Marketplace submission is active"
         exit 1
     fi
-    # Resolve external plan IDs to durable IDs, then update each plan independently.
-    # A missing/ambiguous plan, ACR reference or conflicting digest aborts the whole request.
+    # Resolve external plan IDs to durable IDs and preserve
+    # published CNAB references without accumulating draft bundles.
     jq -e \
         --argjson names "$PLAN_EXTERNAL_IDS" \
         --arg product "$PRODUCT" \
         --arg registry "$ACR_REGISTRY_NAME" \
         --arg repo "$MARKETPLACE_CNAB_REPOSITORY" \
         --arg tag "$CHART_VERSION" \
-        --arg digest "$CNAB_DIGEST" '
+        --arg digest "$CNAB_DIGEST" \
+        --slurpfile live marketplace-live-resources.json '
         def exactly_one($message):
             if length == 1 then .[0] else error($message) end;
+        def cnab_ref:
+            {
+                tenantId,
+                subscriptionId,
+                resourceGroupName,
+                registryName,
+                repositoryName,
+                tag,
+                digest
+            };
         .resources as $resources
-        | [ $names[] as $name
+        | $live[0].resources as $live_resources
+        | [
+            $names[] as $name
+            # Resolve the external plan ID.
             | ($resources | map(select(
                 (."$schema" | contains("/plan/")) and
                 .product == $product and
                 .identity.externalId == $name
-              )) | exactly_one("Missing or ambiguous plan: " + $name)) as $plan
+            )) | exactly_one(
+                "Missing or ambiguous plan: " + $name
+            )) as $plan
+            # Retrieve the draft technical configuration.
             | ($resources | map(select(
-                (."$schema" | contains("/container-plan-technical-configuration/")) and
-                .product == $product and .plan == $plan.id
-              )) | exactly_one("Missing or ambiguous technical configuration: " + $name))
-            | [ .cnabReferences[] | select(
-                    .registryName == $registry and .repositoryName == $repo
-                ) ] as $matches
-            | if any($matches[]; .tag == $tag and .digest != $digest) then
-                error("CNAB version already exists with a different digest: " + $name)
-              else . end
-            | ($matches | map({tenantId, subscriptionId, resourceGroupName,
-                               registryName, repositoryName}) | unique
-                | exactly_one("Missing or ambiguous ACR location: " + $name)
-                | . + {tag: $tag, digest: $digest}) as $ref
+                (."$schema" |
+                    contains("/container-plan-technical-configuration/")) and
+                .product == $product and
+                .plan == $plan.id
+            )) | exactly_one(
+                "Missing or ambiguous technical configuration: " + $name
+            )) as $draft_config
+            # Retrieve the published technical configuration.
+            | ($live_resources | map(select(
+                (."$schema" |
+                    contains("/container-plan-technical-configuration/")) and
+                .product == $product and
+                .plan == $plan.id
+            )) | exactly_one(
+                "Missing or ambiguous live configuration: " + $name
+            )) as $live_config
+            # Preserve published references only.
+            | ($live_config.cnabReferences |
+                map(cnab_ref)) as $published
+            # Retrieve the configured ACR location.
+            | [
+                $draft_config.cnabReferences[]
+                | select(
+                    .registryName == $registry and
+                    .repositoryName == $repo
+                )
+            ] as $matches
+            # Prevent reuse of a version with a different digest.
+            | if any(($matches + $published)[];
+                .registryName == $registry and
+                .repositoryName == $repo and
+                .tag == $tag and
+                .digest != $digest
+            ) then
+                error(
+                    "CNAB version already exists with a different digest: "
+                    + $name
+                )
+            else . end
+            # Construct the new CNAB reference.
+            | (
+                $matches
+                | map({
+                    tenantId,
+                    subscriptionId,
+                    resourceGroupName,
+                    registryName,
+                    repositoryName
+                })
+                | unique
+                | exactly_one(
+                    "Missing or ambiguous ACR location: " + $name
+                )
+                | . + {
+                    tag: $tag,
+                    digest: $digest
+                }
+            ) as $ref
+            # Preserve published bundles and add the new bundle.
             | {
-                "$schema": ."$schema",
-                id,
-                product,
-                plan,
-                clusterExtensionType,
-                cnabReferences: (.cnabReferences + [$ref] | unique)
-              }
-          ]
+                "$schema": $draft_config."$schema",
+                id: $draft_config.id,
+                product: $draft_config.product,
+                plan: $draft_config.plan,
+                clusterExtensionType:
+                    $draft_config.clusterExtensionType,
+                cnabReferences: ($published + [$ref] | unique)
+            }
+        ]
         | if (map(.plan) | unique | length) == ($names | length)
-          then . else error("Plan IDs did not resolve uniquely") end
+        then .
+        else error("Plan IDs did not resolve uniquely")
+        end
     ' marketplace-resources.json > updated-plans.json || {
         log "ERROR: Unable to prepare every requested plan"
         return 1
@@ -174,11 +247,42 @@ submit() {
     api_post configure marketplace-request.json \
         > marketplace-response.json
     JOB_ID=$(jq -er '.jobId' marketplace-response.json)
-    if jq -e '.jobResult == "failed"' \
-        marketplace-response.json >/dev/null; then
-        jq . marketplace-response.json
-        exit 1
-    fi
+    JOB_RESULT=$(jq -er '.jobResult' marketplace-response.json)
+    # Allow Microsoft to perform initial configuration validation.
+    for attempt in {1..6}; do
+        case "$JOB_RESULT" in
+            succeeded)
+                log "Marketplace configuration job succeeded"
+                break
+                ;;
+            pending)
+                log "Marketplace configuration pending ($attempt/6)"
+                sleep 5
+                api_get "configure/${JOB_ID}/status" \
+                    > marketplace-response.json
+                JOB_RESULT=$(jq -er '.jobResult' \
+                    marketplace-response.json)
+                ;;
+            *)
+                log "ERROR: Marketplace configuration job failed"
+                jq . marketplace-response.json
+                exit 1
+                ;;
+        esac
+    done
+    case "$JOB_RESULT" in
+        succeeded)
+            log "Marketplace configuration validated"
+            ;;
+        pending)
+            log "Marketplace job remains pending; scheduled promotion will continue polling"
+            ;;
+        *)
+            log "ERROR: Marketplace configuration job failed"
+            jq . marketplace-response.json
+            exit 1
+            ;;
+    esac
     # Persist the exact submission information for later polling.
     jq -n \
         --arg job "$JOB_ID" \
@@ -209,17 +313,24 @@ submit() {
 }
 
 promote() {
-    log "Retrieving latest successful Marketplace submission"
-    RUN_ID=$(gh run list \
+    log "Retrieving latest completed Marketplace submission workflow"
+    RUN_INFO=$(gh run list \
         --repo "$GITHUB_REPOSITORY" \
         --workflow release-azure-marketplace.yml \
         --event workflow_run \
-        --status success \
+        --status completed \
         --limit 1 \
-        --json databaseId \
-        --jq '.[0].databaseId // empty')
-    if [[ -z "$RUN_ID" ]]; then
+        --json databaseId,conclusion \
+        --jq '.[0] // empty')
+    if [[ -z "$RUN_INFO" ]]; then
         log "No previous Marketplace submission found"
+        return 0
+    fi
+    RUN_ID=$(jq -er '.databaseId' <<< "$RUN_INFO")
+    RUN_CONCLUSION=$(jq -er '.conclusion' <<< "$RUN_INFO")
+    if [[ "$RUN_CONCLUSION" != "success" ]]; then
+        log "Latest Marketplace submission workflow was unsuccessful"
+        log "Refusing to promote an older submission"
         return 0
     fi
     gh run download "$RUN_ID" \
