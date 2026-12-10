@@ -82,6 +82,37 @@ submit() {
         -H "Authorization: Bearer $TOKEN" \
         "$API/resource-tree/${PRODUCT}?targetType=live&\$version=$VERSION" \
         > marketplace-live-resources.json
+    # Inspect CNAB references currently known to Marketplace.
+    for environment in draft live; do
+        case "$environment" in
+            draft)
+                resource_file="marketplace-resources.json"
+                ;;
+            live)
+                resource_file="marketplace-live-resources.json"
+                ;;
+        esac
+        log "Existing CNAB references in ${environment} environment"
+        jq '
+            .resources[]
+            | select(
+                ."$schema" |
+                contains("/container-plan-technical-configuration/")
+            )
+            | {
+                plan,
+                bundleCount: (.cnabReferences | length),
+                bundles: [
+                    .cnabReferences[] | {
+                        registryName,
+                        repositoryName,
+                        tag,
+                        digest
+                    }
+                ]
+            }
+        ' "$resource_file"
+    done
     # Avoid starting another publication while one is active.
     api_get "submission/${MARKETPLACE_PRODUCT_ID}" \
         > marketplace-submissions.json
@@ -188,7 +219,7 @@ submit() {
                     digest: $digest
                 }
             ) as $ref
-            # Preserve published bundles and add the new bundle.
+            # Submit only the new CNAB bundle for this publication.
             | {
                 "$schema": $draft_config."$schema",
                 id: $draft_config.id,
@@ -196,7 +227,7 @@ submit() {
                 plan: $draft_config.plan,
                 clusterExtensionType:
                     $draft_config.clusterExtensionType,
-                cnabReferences: ($published + [$ref] | unique)
+                cnabReferences: [$ref]
             }
         ]
         | if (map(.plan) | unique | length) == ($names | length)
@@ -208,6 +239,40 @@ submit() {
         return 1
     }
     log "Prepared plan updates: $(jq -c 'map(.plan)' updated-plans.json)"
+    # Validate that each plan contains exactly one intended CNAB bundle.
+    if ! jq -e \
+        --argjson names "$PLAN_EXTERNAL_IDS" \
+        --arg tag "$CHART_VERSION" \
+        --arg digest "$CNAB_DIGEST" \
+        --arg registry "$ACR_REGISTRY_NAME" \
+        --arg repo "$MARKETPLACE_CNAB_REPOSITORY" '
+        type == "array" and
+        length == ($names | length) and
+        all(.[];
+            (.cnabReferences | length) == 1 and
+            .cnabReferences[0].tag == $tag and
+            .cnabReferences[0].digest == $digest and
+            .cnabReferences[0].registryName == $registry and
+            .cnabReferences[0].repositoryName == $repo
+        )
+    ' updated-plans.json >/dev/null; then
+        log "ERROR: Invalid CNAB references in plan updates"
+        exit 1
+    fi
+    log "Validated exactly one CNAB bundle per plan"
+    # Log the intended publication without exposing authentication credentials.
+    jq 'map({
+        plan,
+        clusterExtensionType,
+        cnabReferences: [
+            .cnabReferences[] | {
+                registryName,
+                repositoryName,
+                tag,
+                digest
+            }
+        ]
+    })' updated-plans.json
     # Construct the applicable container submission modules.
     SOURCES=$(jq -c '
         ["property", "listing", "plans", "availability"] +
