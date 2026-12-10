@@ -1,3 +1,15 @@
+## Caddy K8s Ingress Controller & Helm Chart Version 1.5.477 (12-10-2026)
+
+#### New Features
+
+#### Improvements
+
+- Updated golang:1.27 to a9a4851 through automated dependency management
+
+#### Fixes
+
+---
+
 ## Caddy K8s Ingress Controller & Helm Chart Version 1.5.476 (12-10-2026)
 
 #### New Features
