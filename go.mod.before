@@ -3,7 +3,7 @@ module github.com/butlergroup/caddy-ingress
 go 1.27.5
 
 require (
-	github.com/butlergroup/caddy-dns-cloudflare v0.2.106
+	github.com/butlergroup/caddy-dns-cloudflare v0.2.107
 	github.com/caddyserver/caddy/v2 v2.11.9
 	github.com/caddyserver/certmagic v0.25.6
 	github.com/google/uuid v1.6.0
@@ -75,7 +75,7 @@ require (
 	github.com/go-sql-driver/mysql v1.11.0 // indirect
 	github.com/golang/protobuf v1.5.4 // indirect
 	github.com/golang/snappy v1.0.0 // indirect
-	github.com/google/gnostic-models v0.7.2 // indirect
+	github.com/google/gnostic-models v0.7.3 // indirect
 	github.com/google/s2a-go v0.1.11 // indirect
 	github.com/googleapis/enterprise-certificate-proxy v0.3.26 // indirect
 	github.com/googleapis/gax-go/v2 v2.27.1 // indirect
@@ -157,23 +157,23 @@ require (
 	go.opentelemetry.io/otel/sdk/log v1.48.0 // indirect
 	go.opentelemetry.io/otel/sdk/metric v1.48.0 // indirect
 	go.opentelemetry.io/otel/trace v1.48.0 // indirect
-	go.opentelemetry.io/proto/otlp v1.11.1 // indirect
-	go.opentelemetry.io/proto/slim/otlp v1.11.1 // indirect
+	go.opentelemetry.io/proto/otlp v1.12.0 // indirect
+	go.opentelemetry.io/proto/slim/otlp v1.12.0 // indirect
 	go.step.sm/crypto v0.92.1 // indirect
 	go.uber.org/automaxprocs v1.6.0 // indirect
 	go.uber.org/multierr v1.11.0 // indirect
 	go.uber.org/zap/exp v0.3.0 // indirect
 	go.yaml.in/yaml/v2 v2.4.5 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
-	golang.org/x/crypto v0.60.0 // indirect
-	golang.org/x/crypto/x509roots/fallback v0.0.0-20261204221139-988db5b9fb6e // indirect
-	golang.org/x/exp v0.0.0-20261206190424-7640f1e0f9bf // indirect
-	golang.org/x/net v0.64.0 // indirect
+	golang.org/x/crypto v0.61.0 // indirect
+	golang.org/x/crypto/x509roots/fallback v0.0.0-20261209163907-f33c338f61b1 // indirect
+	golang.org/x/exp v0.0.0-20261210151726-b1bff2ab1152 // indirect
+	golang.org/x/net v0.65.0 // indirect
 	golang.org/x/oauth2 v0.38.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect
-	golang.org/x/term v0.48.0 // indirect
-	golang.org/x/text v0.44.0 // indirect
+	golang.org/x/term v0.49.0 // indirect
+	golang.org/x/text v0.45.0 // indirect
 	golang.org/x/time v0.16.0 // indirect
 	google.golang.org/api v0.317.0 // indirect
 	google.golang.org/genproto/googleapis/api v0.0.0-20261208174415-ec42e8b014cb // indirect

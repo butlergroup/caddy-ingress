@@ -20,8 +20,8 @@ require (
 
 require (
 	cel.dev/cel-go v0.33.4 // indirect
-	cel.dev/expr v0.26.0 // indirect
-	cloud.google.com/go/auth v0.24.5 // indirect
+	cel.dev/expr v0.27.0 // indirect
+	cloud.google.com/go/auth v0.24.6 // indirect
 	cloud.google.com/go/auth/oauth2adapt v0.3.1 // indirect
 	cloud.google.com/go/compute/metadata v0.10.0 // indirect
 	dario.cat/mergo v1.0.2 // indirect
@@ -166,7 +166,7 @@ require (
 	go.yaml.in/yaml/v2 v2.4.5 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
 	golang.org/x/crypto v0.61.0 // indirect
-	golang.org/x/crypto/x509roots/fallback v0.0.0-20261209163907-f33c338f61b1 // indirect
+	golang.org/x/crypto/x509roots/fallback v0.0.0-20261211175646-6ecee1051c3c // indirect
 	golang.org/x/exp v0.0.0-20261210151726-b1bff2ab1152 // indirect
 	golang.org/x/net v0.65.0 // indirect
 	golang.org/x/oauth2 v0.38.0 // indirect
@@ -175,7 +175,7 @@ require (
 	golang.org/x/term v0.49.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
 	golang.org/x/time v0.16.0 // indirect
-	google.golang.org/api v0.317.0 // indirect
+	google.golang.org/api v0.318.0 // indirect
 	google.golang.org/genproto/googleapis/api v0.0.0-20261208174415-ec42e8b014cb // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20261208174415-ec42e8b014cb // indirect
 	google.golang.org/grpc v1.87.0-dev // indirect
