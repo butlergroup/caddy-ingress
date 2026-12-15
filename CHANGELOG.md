@@ -1,3 +1,37 @@
+## Caddy K8s Ingress Controller & Helm Chart Version 1.5.488 (12-15-2026)
+
+#### New Features
+
+#### Improvements
+
+- Updated github.com/butlergroup/caddy-dns-cloudflare from v0.2.107 to v0.2.108 through automated dependency management
+- Updated github.com/go-openapi/core/json from v0.0.3 to v0.0.5 through automated dependency management
+- Updated github.com/go-openapi/go-yaml from v0.0.5 to v0.0.6 through automated dependency management
+- Updated github.com/go-openapi/swag from v0.30.0 to v0.30.1 through automated dependency management
+- Updated github.com/go-openapi/swag/cmdutils from v0.30.0 to v0.30.1 through automated dependency management
+- Updated github.com/go-openapi/swag/conv from v0.30.0 to v0.30.1 through automated dependency management
+- Updated github.com/go-openapi/swag/fileutils from v0.30.0 to v0.30.1 through automated dependency management
+- Updated github.com/go-openapi/swag/jsonutils from v0.30.0 to v0.30.1 through automated dependency management
+- Updated github.com/go-openapi/swag/loading from v0.30.0 to v0.30.1 through automated dependency management
+- Updated github.com/go-openapi/swag/mangling from v0.30.0 to v0.30.1 through automated dependency management
+- Updated github.com/go-openapi/swag/netutils from v0.30.0 to v0.30.1 through automated dependency management
+- Updated github.com/go-openapi/swag/pools from v0.30.0 to v0.30.1 through automated dependency management
+- Updated github.com/go-openapi/swag/stringutils from v0.30.0 to v0.30.1 through automated dependency management
+- Updated github.com/go-openapi/swag/typeutils from v0.30.0 to v0.30.1 through automated dependency management
+- Updated github.com/go-openapi/swag/yamlutils from v0.30.0 to v0.30.1 through automated dependency management
+- Updated github.com/huandu/xstrings from v1.6.10 to v1.6.11 through automated dependency management
+- Updated github.com/smallstep/pkcs7 from v0.2.3 to v0.3.0 through automated dependency management
+- Updated github.com/smallstep/scep from v0.1.0 to v0.2.0 through automated dependency management
+- Updated golang.org/x/crypto from v0.61.0 to v0.62.0 through automated dependency management
+- Updated golang.org/x/crypto/x509roots/fallback from v0.0.0-20261211175646-6ecee1051c3c to v0.0.0-20261215175312-e3d827ec6894 through automated dependency management
+- Updated golang.org/x/exp from v0.0.0-20261211212107-2c960c75c82f to v0.0.0-20261214193729-c46b427933ef through automated dependency management
+- Updated google.golang.org/api from v0.318.0 to v0.319.0 through automated dependency management
+- chore: Update go.mod dependencies
+
+#### Fixes
+
+---
+
 ## Caddy K8s Ingress Controller & Helm Chart Version 1.5.487 (12-15-2026)
 
 #### New Features
