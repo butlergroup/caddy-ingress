@@ -1,3 +1,19 @@
+## Caddy K8s Ingress Controller & Helm Chart Version 1.5.491 (12-17-2026)
+
+#### New Features
+
+#### Improvements
+
+- Updated cloud.google.com/go/auth from v0.24.7 to v0.24.8 through automated dependency management
+- Updated github.com/go-openapi/go-yaml from v0.0.6 to v0.0.7 through automated dependency management
+- Updated github.com/huandu/xstrings from v1.6.11 to v1.6.12 through automated dependency management
+- Updated golang.org/x/crypto/x509roots/fallback from v0.0.0-20261215175312-e3d827ec6894 to v0.0.0-20261216131220-24b868333c62 through automated dependency management
+- chore: Update go.mod dependencies
+
+#### Fixes
+
+---
+
 ## Caddy K8s Ingress Controller & Helm Chart Version 1.5.490 (12-17-2026)
 
 #### New Features
