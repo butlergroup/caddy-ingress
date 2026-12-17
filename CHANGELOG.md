@@ -1,3 +1,20 @@
+## Caddy K8s Ingress Controller & Helm Chart Version 1.5.492 (12-17-2026)
+
+#### New Features
+
+#### Improvements
+
+- Updated cel.dev/cel-go from v0.33.4 to v0.33.5 through automated dependency management
+- Updated golang.org/x/exp from v0.0.0-20261214193729-c46b427933ef to v0.0.0-20261216152054-b7a3c825e62f through automated dependency management
+- Updated k8s.io/api from v0.37.4 to v0.38.0-alpha.0 through automated dependency management
+- Updated k8s.io/apimachinery from v0.37.4 to v0.38.0-alpha.0 through automated dependency management
+- Updated k8s.io/client-go from v0.37.4 to v0.38.0-alpha.0 through automated dependency management
+- chore: Update go.mod dependencies
+
+#### Fixes
+
+---
+
 ## Caddy K8s Ingress Controller & Helm Chart Version 1.5.491 (12-17-2026)
 
 #### New Features
