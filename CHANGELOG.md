@@ -1,3 +1,15 @@
+## Caddy K8s Ingress Controller & Helm Chart Version 1.5.500 (12-20-2026)
+
+#### New Features
+
+#### Improvements
+
+- Updated debian:13-slim to faa19aa through automated dependency management
+
+#### Fixes
+
+---
+
 ## Caddy K8s Ingress Controller & Helm Chart Version 1.5.499 (12-19-2026)
 
 #### New Features
