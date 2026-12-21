@@ -1,3 +1,17 @@
+## Caddy K8s Ingress Controller & Helm Chart Version 1.5.501 (12-21-2026)
+
+#### New Features
+
+#### Improvements
+
+- Updated github.com/go-openapi/go-yaml from v0.0.7 to v0.0.8 through automated dependency management
+- Updated github.com/spf13/cast from v1.10.0 to v1.11.0 through automated dependency management
+- chore: Update go.mod dependencies
+
+#### Fixes
+
+---
+
 ## Caddy K8s Ingress Controller & Helm Chart Version 1.5.500 (12-20-2026)
 
 #### New Features
