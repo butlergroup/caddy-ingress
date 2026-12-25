@@ -1,3 +1,16 @@
+## Caddy K8s Ingress Controller & Helm Chart Version 1.5.506 (12-25-2026)
+
+#### New Features
+
+#### Improvements
+
+- Updated github.com/jackc/pgx/v5 from v5.13.0 to v5.14.0 through automated dependency management
+- chore: Update go.mod dependencies
+
+#### Fixes
+
+---
+
 ## Caddy K8s Ingress Controller & Helm Chart Version 1.5.505 (12-24-2026)
 
 #### New Features
