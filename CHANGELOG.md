@@ -1,3 +1,20 @@
+## Caddy K8s Ingress Controller & Helm Chart Version 1.5.508 (12-27-2026)
+
+#### New Features
+
+#### Improvements
+
+- Updated dario.cat/mergo from v1.0.2 to v1.1.0 through automated dependency management
+- Updated github.com/cenkalti/backoff/v7 from v7.1.3 to v7.1.4 through automated dependency management
+- Updated github.com/go-openapi/jsonpointer from v1.0.4 to v1.0.5 through automated dependency management
+- Updated github.com/huandu/xstrings from v1.6.12 to v1.7.0 through automated dependency management
+- Updated github.com/jackc/pgx/v5 from v5.14.0 to v5.14.1 through automated dependency management
+- chore: Update go.mod dependencies
+
+#### Fixes
+
+---
+
 ## Caddy K8s Ingress Controller & Helm Chart Version 1.5.507 (12-26-2026)
 
 #### New Features
