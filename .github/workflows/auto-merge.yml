@@ -91,6 +91,7 @@ jobs:
             "Validate and auto-merge bot PRs"
             "Greet First-Time Contributors"
             "code/snyk"
+            "Run tests-macos-latest"
           )
 
           echo "Waiting for checks on commit: $SHA"
