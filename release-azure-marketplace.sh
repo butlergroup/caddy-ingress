@@ -219,7 +219,8 @@ submit() {
                     digest: $digest
                 }
             ) as $ref
-            # Submit only the new CNAB bundle for this publication.
+            # Preserve all published CNAB bundles and introduce
+            # only the intended new bundle for this publication.
             | {
                 "$schema": $draft_config."$schema",
                 id: $draft_config.id,
@@ -227,7 +228,7 @@ submit() {
                 plan: $draft_config.plan,
                 clusterExtensionType:
                     $draft_config.clusterExtensionType,
-                cnabReferences: [$ref]
+                cnabReferences: (($published + [$ref]) | unique)
             }
         ]
         | if (map(.plan) | unique | length) == ($names | length)
@@ -239,27 +240,72 @@ submit() {
         return 1
     }
     log "Prepared plan updates: $(jq -c 'map(.plan)' updated-plans.json)"
-    # Validate that each plan contains exactly one intended CNAB bundle.
+    # Validate that every plan preserves its published CNAB
+    # references and introduces exactly one intended new bundle.
     if ! jq -e \
         --argjson names "$PLAN_EXTERNAL_IDS" \
         --arg tag "$CHART_VERSION" \
         --arg digest "$CNAB_DIGEST" \
         --arg registry "$ACR_REGISTRY_NAME" \
-        --arg repo "$MARKETPLACE_CNAB_REPOSITORY" '
+        --arg repo "$MARKETPLACE_CNAB_REPOSITORY" \
+        --slurpfile live marketplace-live-resources.json '
+        def cnab_ref:
+            {
+                tenantId,
+                subscriptionId,
+                resourceGroupName,
+                registryName,
+                repositoryName,
+                tag,
+                digest
+            };
         type == "array" and
         length == ($names | length) and
-        all(.[];
-            (.cnabReferences | length) == 1 and
-            .cnabReferences[0].tag == $tag and
-            .cnabReferences[0].digest == $digest and
-            .cnabReferences[0].registryName == $registry and
-            .cnabReferences[0].repositoryName == $repo
+        (map(.plan) | unique | length) == ($names | length) and
+        all(.[]; . as $update
+            # Resolve the published configuration for this plan.
+            | [
+                $live[0].resources[]
+                | select(
+                    (."$schema" |
+                        contains("/container-plan-technical-configuration/")) and
+                    .product == $update.product and
+                    .plan == $update.plan
+                )
+            ] as $configs
+            | if ($configs | length) != 1 then
+                false
+            else
+                # Normalize the published and outgoing references.
+                ($configs[0].cnabReferences |
+                    map(cnab_ref)) as $published
+                | ($update.cnabReferences |
+                    map(cnab_ref)) as $outgoing
+                # Identify references not already published.
+                | ($outgoing - $published) as $new
+                # No published references may be removed.
+                | (($published - $outgoing) | length) == 0 and
+                # Duplicate references are prohibited.
+                ($outgoing | length) ==
+                    ($outgoing | unique | length) and
+                # Exactly one unpublished bundle is permitted.
+                ($new | length) == 1 and
+                # The new bundle must match the intended release.
+                all($new[];
+                    .tag == $tag and
+                    .digest == $digest and
+                    .registryName == $registry and
+                    .repositoryName == $repo
+                )
+            end
         )
     ' updated-plans.json >/dev/null; then
         log "ERROR: Invalid CNAB references in plan updates"
+        log "Published bundles must be preserved and exactly one new bundle introduced per plan"
         exit 1
     fi
-    log "Validated exactly one CNAB bundle per plan"
+    log "Validated preservation of all published CNAB bundles"
+    log "Validated exactly one new CNAB bundle per plan"
     # Log the intended publication without exposing authentication credentials.
     jq 'map({
         plan,
