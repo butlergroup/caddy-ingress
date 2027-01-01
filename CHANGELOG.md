@@ -1,3 +1,28 @@
+## Caddy K8s Ingress Controller & Helm Chart Version 1.5.518 (01-01-2027)
+
+#### New Features
+
+#### Improvements
+
+- Updated github.com/go-openapi/core/json from v0.0.5 to v0.0.6 through automated dependency management
+- Updated github.com/go-openapi/swag from v0.31.0 to v0.32.0 through automated dependency management
+- Updated github.com/go-openapi/swag/cmdutils from v0.31.0 to v0.32.0 through automated dependency management
+- Updated github.com/go-openapi/swag/conv from v0.31.0 to v0.32.0 through automated dependency management
+- Updated github.com/go-openapi/swag/fileutils from v0.31.0 to v0.32.0 through automated dependency management
+- Updated github.com/go-openapi/swag/jsonutils from v0.31.0 to v0.32.0 through automated dependency management
+- Updated github.com/go-openapi/swag/loading from v0.31.0 to v0.32.0 through automated dependency management
+- Updated github.com/go-openapi/swag/mangling from v0.31.0 to v0.32.0 through automated dependency management
+- Updated github.com/go-openapi/swag/netutils from v0.31.0 to v0.32.0 through automated dependency management
+- Updated github.com/go-openapi/swag/pools from v0.31.0 to v0.32.0 through automated dependency management
+- Updated github.com/go-openapi/swag/stringutils from v0.31.0 to v0.32.0 through automated dependency management
+- Updated github.com/go-openapi/swag/typeutils from v0.31.0 to v0.32.0 through automated dependency management
+- Updated github.com/go-openapi/swag/yamlutils from v0.31.0 to v0.32.0 through automated dependency management
+- chore: Update go.mod dependencies
+
+#### Fixes
+
+---
+
 ## Caddy K8s Ingress Controller & Helm Chart Version 1.5.517 (01-01-2027)
 
 #### New Features
